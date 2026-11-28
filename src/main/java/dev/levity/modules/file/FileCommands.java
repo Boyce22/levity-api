@@ -7,6 +7,7 @@ import dev.levity.core.Isolation;
 import dev.levity.core.UnitOfWork;
 import dev.levity.core.access.ProfileAccess;
 import dev.levity.core.access.WorkspaceAccess;
+import dev.levity.modules.file.domain.ImageSignature;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -55,8 +56,8 @@ public class FileCommands {
         this.publicBase = publicBase;
     }
 
-    public Stored uploadAttachment(UUID userId, UUID workspaceId, String mime, byte[] bytes) {
-        ensureImage(mime, bytes);
+    public Stored uploadAttachment(UUID userId, UUID workspaceId, String declaredMime, byte[] bytes) {
+        String mime = ensureImage(declaredMime, bytes);
         String key = workspaceId + "/attachments/" + userId + "_" + UUID.randomUUID() + extension(mime);
         unitOfWork.run(tx -> {
             workspaces.assertMember(tx, userId, workspaceId);
@@ -66,8 +67,8 @@ public class FileCommands {
         return new Stored(sign(key), key);
     }
 
-    public Stored uploadAvatar(UUID userId, String mime, byte[] bytes) {
-        ensureImage(mime, bytes);
+    public Stored uploadAvatar(UUID userId, String declaredMime, byte[] bytes) {
+        String mime = ensureImage(declaredMime, bytes);
         String key = "avatars/" + userId + extension(mime);
         write(key, bytes);
         unitOfWork.run(tx -> {
@@ -78,7 +79,17 @@ public class FileCommands {
     }
 
     public byte[] readSigned(String key, String expires, String signature) {
-        if (!safeKey(key) || !sign(key, expires).equals(signature)) {
+        if (!safeKey(key) || expires == null || signature == null) {
+            throw DomainException.of(ErrorCode.FORBIDDEN);
+        }
+        // Constant time: String.equals stops at the first different char and leaks how much of a guess was right.
+        byte[] expected = sign(key, expires).getBytes(StandardCharsets.US_ASCII);
+        if (!java.security.MessageDigest.isEqual(expected, signature.getBytes(StandardCharsets.US_ASCII))) {
+            throw DomainException.of(ErrorCode.FORBIDDEN);
+        }
+        try {
+            Instant.parse(expires);
+        } catch (java.time.format.DateTimeParseException ex) {
             throw DomainException.of(ErrorCode.FORBIDDEN);
         }
         if (Instant.parse(expires).isBefore(clock.now())) {
@@ -91,10 +102,19 @@ public class FileCommands {
         }
     }
 
-    private void ensureImage(String mime, byte[] bytes) {
-        if (!ALLOWED.contains(mime) || bytes.length == 0 || bytes.length > MAX_BYTES) {
+    /**
+     * Returns the type read from the bytes. The declared Content-Type must be an allowed image and match it,
+     * so a script or HTML page renamed to image/png is refused instead of stored.
+     */
+    private String ensureImage(String declaredMime, byte[] bytes) {
+        if (!ALLOWED.contains(declaredMime) || bytes.length == 0 || bytes.length > MAX_BYTES) {
             throw DomainException.reason(ErrorCode.BAD_REQUEST, "FILE");
         }
+        String detected = ImageSignature.detect(bytes).orElseThrow(() -> DomainException.reason(ErrorCode.BAD_REQUEST, "FILE_TYPE"));
+        if (!detected.equals(declaredMime)) {
+            throw DomainException.reason(ErrorCode.BAD_REQUEST, "FILE_TYPE");
+        }
+        return detected;
     }
 
     private void write(String key, byte[] bytes) {

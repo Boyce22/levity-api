@@ -13,8 +13,10 @@ Node 24, só módulos nativos (`node:http`, como no kizuna). Usa apenas o Postgr
 | `endpoints.cjs` | saturação em malha fechada, uma rota por vez |
 | `ladder.cjs` | carga sustentada em modelo aberto, por degraus, com SLO |
 | `rtt.cjs` | idas-e-voltas/s pelo encaminhamento de portas (PING no Redis) |
+| `statements.cjs` | statements, transações e latência em série por rota (isola custo por requisição) |
+| `security.cjs` | tenta explorar cada achado de `docs/security/FINDINGS.md`; todas as tentativas devem ser recusadas |
 
-O rate limiter da API (100 req/15 min por usuário) fica ligado: o `INCR` dele é custo real. Os scripts apagam as chaves `rl:*` a cada 250–500 ms para nenhum bucket chegar ao teto. Rotas anônimas recebem um `X-Forwarded-For` por cliente; sem isso, todos os anônimos dividem um bucket só.
+O rate limiter da API (100 req/15 min por usuário) fica ligado: o `INCR` dele é custo real. Os scripts apagam as chaves `rl:*` a cada 250–500 ms para nenhum bucket chegar ao teto. Desde a correção nº 2 de [FINDINGS.md](../../docs/security/FINDINGS.md), a API ignora o `X-Forwarded-For` (que os scripts ainda enviam). Todo o tráfego anônimo do gerador cai num bucket só, e é a limpeza periódica que evita os 429. Medições em série com um único usuário podem ver alguns 429 entre duas limpezas.
 
 ## Reprodução (Git Bash)
 
@@ -32,6 +34,10 @@ MSYS_NO_PATHCONV=1 docker cp levity-load-postgres-1:/tmp/seed.dump .load/seed.du
 ./scripts/load/reset.sh && ./scripts/load/run-api.sh &
 node scripts/load/ladder.cjs --stages=250:30,500:30,750:30,1000:30,1500:30 --warmup=15 --label=x --out=docs/load/ladder-x.json
 node scripts/load/endpoints.cjs --c=32 --dur=8 --label=x --out=docs/load/endpoints-x.json
+
+# Comparar dois builds: copie target/quarkus-app para outra pasta e aponte APP_DIR (vale para os dois run-api)
+APP_DIR=.load/app-baseline ./scripts/load/run-api.sh &
+node scripts/load/statements.cjs --n=500 --label=x --out=docs/load/statements-x.json
 
 # API dentro do Docker (passe -e para mudar pools)
 ./scripts/load/reset.sh && ./scripts/load/run-api-docker.sh -e QUARKUS_DATASOURCE_JDBC_MAX_SIZE=20

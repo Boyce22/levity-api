@@ -115,15 +115,15 @@ public class WorkspaceResource {
 
     @GET
     @Path("/{id}/invites/{token}")
-    public Response invite(@PathParam("token") UUID token) {
-        return Response.ok(commands.inviteByToken(token)).build();
+    public Response invite(@PathParam("id") UUID id, @PathParam("token") UUID token) {
+        return Response.ok(commands.inviteByToken(id, token)).build();
     }
 
     @POST
     @Path("/{id}/invites/{token}/accept")
-    public Response accept(@PathParam("token") UUID token, @HeaderParam("Idempotency-Key") String key) {
-        String hash = IdempotencyStore.hash(token.toString());
-        WorkspaceCommands.AcceptResult outcome = commands.accept(current.require().id(), token, blankToNull(key), hash);
+    public Response accept(@PathParam("id") UUID id, @PathParam("token") UUID token, @HeaderParam("Idempotency-Key") String key) {
+        String hash = IdempotencyStore.hash(id + ":" + token);
+        WorkspaceCommands.AcceptResult outcome = commands.accept(current.require().id(), id, token, blankToNull(key), hash);
         if (outcome.replay() != null) {
             return Response.status(outcome.replay().statusCode()).entity(outcome.replay().responseBody()).type(MediaType.APPLICATION_JSON).build();
         }

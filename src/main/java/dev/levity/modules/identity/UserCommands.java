@@ -5,6 +5,7 @@ import dev.levity.core.DomainException;
 import dev.levity.core.ErrorCode;
 import dev.levity.core.Isolation;
 import dev.levity.core.UnitOfWork;
+import dev.levity.core.access.WorkspaceAccess;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
@@ -18,13 +19,15 @@ public class UserCommands {
     private final UserSearchRead searchRead;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
+    private final WorkspaceAccess workspaces;
 
     @Inject
-    public UserCommands(UserRepository users, UserSearchRead searchRead, UnitOfWork unitOfWork, Clock clock) {
+    public UserCommands(UserRepository users, UserSearchRead searchRead, UnitOfWork unitOfWork, Clock clock, WorkspaceAccess workspaces) {
         this.users = users;
         this.searchRead = searchRead;
         this.unitOfWork = unitOfWork;
         this.clock = clock;
+        this.workspaces = workspaces;
     }
 
     /** @throws DomainException NOT_FOUND when the token user was deleted. */
@@ -56,6 +59,8 @@ public class UserCommands {
         }
         return unitOfWork.run(tx -> {
             users.findLiveById(tx, actorId).orElseThrow(() -> DomainException.of(ErrorCode.UNAUTHORIZED));
+            // Only members see a workspace directory; before this any signed-in user could list any workspace.
+            workspaces.assertMember(tx, actorId, workspaceId);
             return searchRead.search(tx, workspaceId, search);
         }, Isolation.READ_COMMITTED);
     }

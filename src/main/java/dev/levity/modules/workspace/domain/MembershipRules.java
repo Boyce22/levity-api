@@ -22,6 +22,20 @@ public final class MembershipRules {
         }
     }
 
+    /**
+     * An invite cannot hand out more than its author could grant through changeRole:
+     * an ADMIN invites MEMBERs only; only an OWNER invites ADMIN or OWNER.
+     */
+    public static void ensureCanInvite(String actorRole, String invitedRole) {
+        if ("OWNER".equals(actorRole)) {
+            return;
+        }
+        if ("ADMIN".equals(actorRole) && "MEMBER".equals(invitedRole)) {
+            return;
+        }
+        throw DomainException.reason(ErrorCode.BAD_REQUEST, "ADMIN_CANNOT_PROMOTE");
+    }
+
     public static void ensureCanRemove(String actorRole, UUID actorId, UUID memberUserId, String memberRole) {
         if (actorId.equals(memberUserId)) {
             throw DomainException.reason(ErrorCode.BAD_REQUEST, "OWN_MEMBERSHIP");

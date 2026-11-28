@@ -45,6 +45,11 @@ public final class BoardAccessBean implements BoardAccess {
     }
 
     @Override
+    public void revokeInWorkspace(Tx tx, UUID workspaceId, UUID userId, java.time.Instant now) {
+        boards.revokeInWorkspace(tx, workspaceId, userId, now);
+    }
+
+    @Override
     public BoardSeed seed(Tx tx, UUID workspaceId, String name, UUID userId, double position) {
         UUID boardId = UUID.randomUUID();
         boards.insertBoard(tx, boardId, workspaceId, name, userId, position);

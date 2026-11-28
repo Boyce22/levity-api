@@ -8,6 +8,7 @@ import dev.levity.core.Isolation;
 import dev.levity.core.UnitOfWork;
 import dev.levity.platform.security.AccessTokens;
 import dev.levity.platform.security.Passwords;
+import dev.levity.platform.security.RateLimiter;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
@@ -23,14 +24,28 @@ public class AuthCommands {
     private final Passwords passwords;
     private final AccessTokens tokens;
     private final Clock clock;
+    private final RateLimiter limiter;
+    /** Hash checked when the username does not exist, so both paths pay one bcrypt and take the same time. */
+    private volatile String decoyHash;
 
     @Inject
-    public AuthCommands(UserRepository users, UnitOfWork unitOfWork, Passwords passwords, AccessTokens tokens, Clock clock) {
+    public AuthCommands(UserRepository users, UnitOfWork unitOfWork, Passwords passwords, AccessTokens tokens, Clock clock,
+                        RateLimiter limiter) {
         this.users = users;
         this.unitOfWork = unitOfWork;
         this.passwords = passwords;
         this.tokens = tokens;
         this.clock = clock;
+        this.limiter = limiter;
+    }
+
+    private String decoyHash() {
+        String hash = decoyHash;
+        if (hash == null) {
+            hash = passwords.hash(UUID.randomUUID().toString());
+            decoyHash = hash;
+        }
+        return hash;
     }
 
     /**
@@ -38,8 +53,14 @@ public class AuthCommands {
      *                         Suspended accounts use the same code as a bad password so the response does not reveal the account.
      */
     public AuthView login(String username, String password) {
+        if (limiter.loginBlocked(username)) {
+            throw DomainException.of(ErrorCode.RATE_LIMITED);
+        }
         String hash = unitOfWork.run(tx -> users.findLiveByUsername(tx, username).map(UserRepository.UserRow::passwordHash).orElse(null), Isolation.READ_COMMITTED);
-        if (hash == null || !passwords.matches(password, hash)) {
+        // Unknown names also run bcrypt; otherwise the response time tells which usernames exist.
+        boolean matches = passwords.matches(password, hash == null ? decoyHash() : hash);
+        if (hash == null || !matches) {
+            limiter.loginFailed(username);
             throw DomainException.of(ErrorCode.UNAUTHORIZED);
         }
         return unitOfWork.run(tx -> {

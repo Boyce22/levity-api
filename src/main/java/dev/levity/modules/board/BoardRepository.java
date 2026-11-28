@@ -41,20 +41,45 @@ public class BoardRepository {
                 UUID.randomUUID(), boardId, createdBy);
     }
 
+    /**
+     * A grant never lowers an existing role: board_role_enum is declared ADMIN, EDITOR, VIEWER,
+     * so LEAST keeps the stronger one. Accepting a VIEWER invite must not demote a board ADMIN.
+     */
     public void addMember(Tx tx, UUID boardId, UUID userId, String role) {
         Jdbc.update(tx, """
                 INSERT INTO board_members (id, board_id, user_id, role, membership_status)
                 VALUES (?, ?, ?, ?::board_role_enum, 'ACTIVE')
                 ON CONFLICT (board_id, user_id) WHERE membership_status = 'ACTIVE'
-                DO UPDATE SET role = EXCLUDED.role, left_at = NULL
+                DO UPDATE SET role = LEAST(board_members.role, EXCLUDED.role), left_at = NULL
                 """, UUID.randomUUID(), boardId, userId, role);
     }
 
+    /**
+     * A board role counts only while the user is still an active member of the board's workspace and
+     * neither the board nor the workspace is deleted. Removal from the workspace also revokes board rows
+     * (revokeInWorkspace); this join covers rows left behind before that existed.
+     */
     public Optional<String> role(Tx tx, UUID userId, UUID boardId) {
         return Jdbc.queryOne(tx, """
-                SELECT role FROM board_members
-                WHERE user_id = ? AND board_id = ? AND membership_status = 'ACTIVE'
+                SELECT member.role
+                FROM board_members member
+                JOIN boards b ON b.id = member.board_id AND b.deleted_at IS NULL
+                JOIN workspaces w ON w.id = b.workspace_id AND w.deleted_at IS NULL
+                JOIN workspace_members wm ON wm.workspace_id = b.workspace_id AND wm.user_id = member.user_id
+                                         AND wm.membership_status = 'ACTIVE'
+                WHERE member.user_id = ? AND member.board_id = ? AND member.membership_status = 'ACTIVE'
                 """, (rows) -> rows.getString(1), userId, boardId);
+    }
+
+    /** Called when a user leaves or is removed from a workspace: every board membership there ends too. */
+    public void revokeInWorkspace(Tx tx, UUID workspaceId, UUID userId, Instant now) {
+        Jdbc.update(tx, """
+                UPDATE board_members member
+                SET membership_status = 'REMOVED', left_at = ?
+                FROM boards b
+                WHERE b.id = member.board_id AND b.workspace_id = ?
+                  AND member.user_id = ? AND member.membership_status = 'ACTIVE'
+                """, java.sql.Timestamp.from(now), workspaceId, userId);
     }
 
     public Optional<UUID> workspaceOf(Tx tx, UUID boardId) {
@@ -98,9 +123,14 @@ public class BoardRepository {
         if (userIds.length == 0) {
             return Set.of();
         }
+        // Same rule as role(): a stale board row of someone who left the workspace does not count.
         List<UUID> found = Jdbc.query(tx, """
-                SELECT user_id FROM board_members
-                WHERE board_id = ? AND membership_status = 'ACTIVE' AND user_id = ANY (?)
+                SELECT member.user_id
+                FROM board_members member
+                JOIN boards b ON b.id = member.board_id
+                JOIN workspace_members wm ON wm.workspace_id = b.workspace_id AND wm.user_id = member.user_id
+                                         AND wm.membership_status = 'ACTIVE'
+                WHERE member.board_id = ? AND member.membership_status = 'ACTIVE' AND member.user_id = ANY (?)
                 LIMIT ?
                 """, (rows) -> rows.getObject(1, UUID.class), boardId, userIds, MEMBER_LOOKUP_LIMIT);
         return Set.copyOf(found);

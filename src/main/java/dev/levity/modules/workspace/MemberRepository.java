@@ -16,10 +16,12 @@ public class MemberRepository {
     /** A workspace member list is that workspace's aggregate, capped so one request cannot load every membership ever. */
     public static final int LIST_LIMIT = 500;
 
+    /** A soft-deleted workspace grants nothing, even to members whose row is still ACTIVE. */
     public Optional<String> activeRole(Tx tx, UUID userId, UUID workspaceId) {
         return Jdbc.queryOne(tx, """
-                SELECT role FROM workspace_members
-                WHERE user_id = ? AND workspace_id = ? AND membership_status = 'ACTIVE'
+                SELECT member.role FROM workspace_members member
+                JOIN workspaces w ON w.id = member.workspace_id AND w.deleted_at IS NULL
+                WHERE member.user_id = ? AND member.workspace_id = ? AND member.membership_status = 'ACTIVE'
                 """, (rows) -> rows.getString(1), userId, workspaceId);
     }
 
@@ -36,13 +38,15 @@ public class MemberRepository {
     /**
      * Partial unique index uq_workspace_members_live is the race guarantee.
      * Lock order for accept: invite row first, then this upsert.
+     * Never lowers a role: workspace_role_enum is declared OWNER, ADMIN, MEMBER, so LEAST keeps the stronger one.
+     * Role changes go through updateRole and MembershipRules, not through accepting an invite.
      */
     public MemberRow upsertActive(Tx tx, UUID workspaceId, UUID userId, String role) {
         List<MemberRow> rows = Jdbc.updateReturning(tx, """
                 INSERT INTO workspace_members (id, workspace_id, user_id, role, membership_status)
                 VALUES (?, ?, ?, ?::workspace_role_enum, 'ACTIVE')
                 ON CONFLICT (workspace_id, user_id) WHERE membership_status = 'ACTIVE'
-                DO UPDATE SET role = EXCLUDED.role
+                DO UPDATE SET role = LEAST(workspace_members.role, EXCLUDED.role)
                 RETURNING id, workspace_id, user_id, role, membership_status, joined_at, left_at, last_accessed_at,
                           NULL::varchar, NULL::varchar, NULL::varchar, NULL::varchar
                 """, MemberRepository::map, UUID.randomUUID(), workspaceId, userId, role);

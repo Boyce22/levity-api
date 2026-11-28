@@ -49,18 +49,23 @@ public final class JdbcUnitOfWork implements UnitOfWork {
         }
     }
 
+    private static final String TIMEOUTS = "SET LOCAL lock_timeout = '" + LOCK_TIMEOUT + "'; "
+            + "SET LOCAL idle_in_transaction_session_timeout = '" + IDLE_TX_TIMEOUT + "'; "
+            + "SET LOCAL statement_timeout = '5s'";
+    private static final String READ_COMMITTED = "SET TRANSACTION ISOLATION LEVEL READ COMMITTED, READ WRITE; " + TIMEOUTS;
+    private static final String REPEATABLE_READ_RO = "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY; " + TIMEOUTS;
+
+    /**
+     * One round trip per transaction for all of its settings. PgJDBC sends the statements of one execute()
+     * in a single flush, after the implicit BEGIN.
+     * Everything is transaction-scoped (SET TRANSACTION / SET LOCAL), so it is safe behind PgBouncer in transaction mode
+     * and leaves nothing for Agroal to reset. Connection.setTransactionIsolation / setReadOnly are not used on purpose:
+     * each sent SET SESSION CHARACTERISTICS, and Agroal sent another one to undo it when the connection went back,
+     * which with the three separate SET LOCAL made 5 round trips before the first real query (docs/load/RESULTS.md).
+     */
     private static void applyIsolation(Connection connection, Isolation isolation) throws SQLException {
-        if (isolation == Isolation.REPEATABLE_READ_RO) {
-            connection.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
-            connection.setReadOnly(true);
-        } else {
-            connection.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
-            connection.setReadOnly(false);
-        }
         try (Statement statement = connection.createStatement()) {
-            statement.execute("SET LOCAL lock_timeout = '" + LOCK_TIMEOUT + "'");
-            statement.execute("SET LOCAL idle_in_transaction_session_timeout = '" + IDLE_TX_TIMEOUT + "'");
-            statement.execute("SET LOCAL statement_timeout = '5s'");
+            statement.execute(isolation == Isolation.REPEATABLE_READ_RO ? REPEATABLE_READ_RO : READ_COMMITTED);
         }
     }
 

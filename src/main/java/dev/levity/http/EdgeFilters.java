@@ -5,6 +5,7 @@ import dev.levity.core.ErrorCode;
 import dev.levity.platform.security.AccessTokens;
 import dev.levity.platform.security.RateLimiter;
 import io.agroal.api.AgroalDataSource;
+import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
 import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -38,8 +39,6 @@ public final class EdgeFilters {
     private EdgeFilters() {
     }
 
-    /** Past this many pool waiters, a new request is refused instead of joining a queue the client will abandon. */
-    static final int POOL_WAIT_CEILING = 8;
     /** Fraction of -Xmx. Above this the process is already in GC risk, so new work is refused. */
     static final double HEAP_FRACTION = 0.85;
     static final int RETRY_AFTER_SECONDS = 2;
@@ -53,12 +52,20 @@ public final class EdgeFilters {
     public static final class AdmissionFilter implements ContainerRequestFilter {
         private static final Logger LOG = Logger.getLogger(AdmissionFilter.class);
         private final AgroalDataSource pool;
+        /**
+         * Past this many pool waiters, a new request is refused (503 OVERLOADED) instead of joining a queue the client
+         * will abandon. Needs quarkus.datasource.metrics.enabled, or awaitingCount always reads 0.
+         * The old hard-coded 8 refused 60% of a 64-client burst that the pool drains in tens of milliseconds.
+         */
+        private final int poolWaitCeiling;
         private final AtomicInteger overloaded = new AtomicInteger();
         private volatile long windowStarted = System.currentTimeMillis();
 
         @Inject
-        public AdmissionFilter(DataSource dataSource) {
+        public AdmissionFilter(DataSource dataSource,
+                               @ConfigProperty(name = "levity.admission.pool-wait-ceiling", defaultValue = "64") int poolWaitCeiling) {
             this.pool = (AgroalDataSource) dataSource;
+            this.poolWaitCeiling = poolWaitCeiling;
         }
 
         @Override
@@ -68,7 +75,7 @@ public final class EdgeFilters {
             }
             String reason = null;
             long waiting = pool.getMetrics().awaitingCount();
-            if (waiting > POOL_WAIT_CEILING) {
+            if (waiting > poolWaitCeiling) {
                 reason = "pool";
             }
             Runtime runtime = Runtime.getRuntime();
@@ -180,11 +187,13 @@ public final class EdgeFilters {
         private static final Logger LOG = Logger.getLogger(RateLimitFilter.class);
         private final RateLimiter limiter;
         private final CurrentActor current;
+        private final CurrentVertxRequest vertxRequest;
 
         @Inject
-        public RateLimitFilter(RateLimiter limiter, CurrentActor current) {
+        public RateLimitFilter(RateLimiter limiter, CurrentActor current, CurrentVertxRequest vertxRequest) {
             this.limiter = limiter;
             this.current = current;
+            this.vertxRequest = vertxRequest;
         }
 
         @Override
@@ -194,7 +203,7 @@ public final class EdgeFilters {
             }
             String bucket;
             if (current.optional() == null) {
-                bucket = "ip:" + hashIp(request.getHeaderString("X-Forwarded-For"));
+                bucket = "ip:" + hashIp(clientAddress());
             } else {
                 bucket = "user:" + current.optional().id();
             }
@@ -203,6 +212,19 @@ public final class EdgeFilters {
                 LOG.warn("rate_limited");
                 request.abortWith(refused(429, ErrorCode.RATE_LIMITED));
             }
+        }
+
+        /**
+         * The socket peer. X-Forwarded-For is never read here: a client can write any value in it.
+         * Behind a proxy, enable quarkus.http.proxy.proxy-address-forwarding with trusted-proxies set,
+         * and Quarkus replaces the remote address only for requests that came through a trusted proxy.
+         */
+        private String clientAddress() {
+            var routing = vertxRequest.getCurrent();
+            if (routing == null || routing.request().remoteAddress() == null) {
+                return "unknown";
+            }
+            return routing.request().remoteAddress().hostAddress();
         }
     }
 
@@ -277,7 +299,8 @@ public final class EdgeFilters {
 
     static boolean isProbe(ContainerRequestContext request) {
         String path = relativePath(request);
-        return path.equals("health") || path.equals("ready") || path.equals("q/health") || path.startsWith("q/");
+        // Only the two product probes. /q/* (metrics, health, openapi) is served on the management port, not here.
+        return path.equals("health") || path.equals("ready");
     }
 
     static boolean isPublic(ContainerRequestContext request) {
@@ -319,8 +342,8 @@ public final class EdgeFilters {
         return "http";
     }
 
-    private static String hashIp(String forwarded) {
-        String source = forwarded == null ? "unknown" : forwarded.split(",")[0].trim();
+    private static String hashIp(String address) {
+        String source = address == null ? "unknown" : address;
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(source.getBytes(StandardCharsets.UTF_8));
             return java.util.HexFormat.of().formatHex(digest, 0, 8);

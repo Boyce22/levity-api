@@ -4,6 +4,41 @@
 
 **Resposta curta:** como está commitado, o levity entrega **o mesmo teto do kizuna nesta máquina (~890 respostas úteis/s)**, e não por causa do Quarkus. Fora do túnel do Docker Desktop e com dois pools ajustados por variável de ambiente, o teto vai a **~2.500 req/s com 0 falhas**, cerca de 3× o kizuna. Os limites são de configuração e de idas-e-voltas ao banco, não de CPU da API.
 
+> **Atualização:** os achados de capacidade nº 1, 2 e 4 e os de segurança foram corrigidos; detalhes, mudanças de deploy e a rodada pós-correção em [docs/security/FINDINGS.md](../security/FINDINGS.md). Os números abaixo são do build **antes** dessas correções.
+
+## Encanamento de transação cortado (27/11, depois das correções de segurança)
+
+A mudança está em [JdbcUnitOfWork.java](../../src/main/java/dev/levity/db/JdbcUnitOfWork.java). O código antigo fazia isto antes da primeira query de cada transação, cada passo numa ida-e-volta própria:
+
+- `setTransactionIsolation` (`SET SESSION CHARACTERISTICS`);
+- `setReadOnly`;
+- três `SET LOCAL` separados;
+- e, na devolução da conexão ao pool, o Agroal mandava outro `SET SESSION CHARACTERISTICS` para desfazer o primeiro.
+
+Agora é um único `execute` com `SET TRANSACTION ISOLATION LEVEL ..., READ ONLY|READ WRITE` e os três `SET LOCAL`. O PgJDBC envia tudo num só flush, junto com o `BEGIN`. Continua tudo restrito à transação, então segue seguro com PgBouncer em modo transação.
+
+O `pg_stat_statements` só registra um statement a menos, porque ainda conta cada `SET` separadamente. O que muda é o número de idas-e-voltas, visível na latência em série. A comparação é o build imediatamente anterior contra o novo, mesmo seed, mesmo comando, uma rodada de cada.
+
+**Latência em série** (uma requisição por vez, p50; [statements-*.json](.)):
+
+| Rota | Windows antes | Windows depois | Contêiner antes | Contêiner depois |
+|---|---|---|---|---|
+| `GET /api/boards/:id` | 9,79 ms | **7,07** (−28%) | 5,61 | 5,36 |
+| `GET /api/users/me` | 6,16 | **3,29** (−47%) | 3,06 | 2,49 (−19%) |
+| `GET /api/workspaces/:id/tags` | 6,62 | **4,11** (−38%) | 2,97 | 2,79 |
+| `PATCH .../issues/positions` | 8,82 | **5,71** (−35%) | 4,74 | 4,34 |
+
+**Carga sustentada** (mesmo método da ladder; pool JDBC 8, config padrão atual):
+
+| | Aprovado antes | Aprovado depois | Teto antes | Teto depois | Núcleos API / PG a 750 ou 1.000/s |
+|---|---|---|---|---|---|
+| JVM no Windows ([antes](ladder-plumbing-baseline-windows.json), [depois](ladder-plumbing-new-windows.json)) | 750/s, p95 27 ms | **1.500/s, p95 45 ms** | ~940/s | **~1.550/s** (+65%) | a 750/s: 1,06 / 0,92 → **0,76 / 0,63** |
+| Contêiner ([antes](ladder-plumbing-baseline-docker.json), [depois](ladder-plumbing-new-docker.json)) | 1.000/s, p95 22 ms | **2.000/s, p95 14 ms** | ~1.750/s | **~2.670/s** (+50%) | a 1.000/s: 1,87 / 1,20 → **1,48 / 0,97** |
+
+No Windows o ganho é maior porque lá cada ida-e-volta custa ~0,6 ms (túnel do Docker Desktop). Num servidor Linux, o ganho esperado se parece mais com a linha do contêiner. Acima do teto, a API recusa com 503 OVERLOADED e mantém o p95 abaixo de 70 ms nos dois ambientes.
+
+Próximo corte possível: o snapshot do board ainda faz `role` e depois `workspaceOf`, mas a query de papel já faz JOIN com `boards` e poderia devolver o `workspace_id` (uma ida-e-volta a menos na rota mais usada). Também dá para agregar a contagem de comentários numa query só, em vez de uma subquery por issue.
+
 ## Antes de medir: três bugs que impediam o teste
 
 Nenhuma rota de login funcionava no build atual. Corrigido no working tree (não commitado):

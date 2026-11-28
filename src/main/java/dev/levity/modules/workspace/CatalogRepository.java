@@ -77,12 +77,12 @@ public class CatalogRepository {
                 """, tagId, workspaceId, name, color, createdBy);
     }
 
-    /** Deletes by id only. The URL workspace is authorized separately; ownership of the row is not rechecked (existing behavior). */
-    public void deleteTag(Tx tx, UUID tagId) {
+    /** Scoped to the authorized workspace: a tag id from another workspace is NOT_FOUND. */
+    public void deleteTag(Tx tx, UUID workspaceId, UUID tagId) {
         int updated = Jdbc.update(tx, """
                 UPDATE workspace_tags SET deleted_at = now(), status = 'ARCHIVED'
-                WHERE id = ? AND deleted_at IS NULL
-                """, tagId);
+                WHERE id = ? AND workspace_id = ? AND deleted_at IS NULL
+                """, tagId, workspaceId);
         if (updated == 0) {
             throw DomainException.of(ErrorCode.NOT_FOUND);
         }
@@ -109,14 +109,17 @@ public class CatalogRepository {
                 """, priorityId, workspaceId, name, color, icon, position, createdBy);
     }
 
-    public void deletePriority(Tx tx, UUID priorityId) {
+    /** Scoped to the authorized workspace: a priority id from another workspace is NOT_FOUND. */
+    public void deletePriority(Tx tx, UUID workspaceId, UUID priorityId) {
         Boolean system = Jdbc.queryOne(tx, """
-                SELECT is_system FROM workspace_priorities WHERE id = ? AND deleted_at IS NULL
-                """, (rows) -> rows.getBoolean(1), priorityId).orElseThrow(() -> DomainException.of(ErrorCode.NOT_FOUND));
+                SELECT is_system FROM workspace_priorities WHERE id = ? AND workspace_id = ? AND deleted_at IS NULL
+                FOR UPDATE
+                """, (rows) -> rows.getBoolean(1), priorityId, workspaceId).orElseThrow(() -> DomainException.of(ErrorCode.NOT_FOUND));
         if (system) {
             throw DomainException.reason(ErrorCode.CONFLICT, "SYSTEM_PRIORITY");
         }
-        Jdbc.update(tx, "UPDATE workspace_priorities SET deleted_at = now(), status = 'ARCHIVED' WHERE id = ?", priorityId);
+        Jdbc.update(tx, "UPDATE workspace_priorities SET deleted_at = now(), status = 'ARCHIVED' WHERE id = ? AND workspace_id = ?",
+                priorityId, workspaceId);
     }
 
     public record TagRow(UUID id, UUID workspaceId, String name, String color, String status, Instant createdAt, Instant updatedAt) {

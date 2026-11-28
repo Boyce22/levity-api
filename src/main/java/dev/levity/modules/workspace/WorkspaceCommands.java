@@ -155,7 +155,9 @@ public class WorkspaceCommands {
             MemberRepository.MemberRow member = memberList.findActive(tx, workspaceId, memberUserId)
                     .orElseThrow(() -> DomainException.of(ErrorCode.NOT_FOUND));
             MembershipRules.ensureCanRemove(actorRole, actorId, memberUserId, member.role());
-            members.remove(tx, workspaceId, memberUserId, clock.now());
+            Instant now = clock.now();
+            members.remove(tx, workspaceId, memberUserId, now);
+            boards.revokeInWorkspace(tx, workspaceId, memberUserId, now);
             return null;
         }, Isolation.READ_COMMITTED);
     }
@@ -177,7 +179,11 @@ public class WorkspaceCommands {
             previous = grant.boardId();
         }
         return unitOfWork.run(tx -> {
-            members.requireRole(tx, userId, workspaceId, "OWNER", "ADMIN");
+            String actorRole = members.activeRole(tx, userId, workspaceId).orElseThrow(() -> DomainException.of(ErrorCode.FORBIDDEN));
+            if (!"OWNER".equals(actorRole) && !"ADMIN".equals(actorRole)) {
+                throw DomainException.of(ErrorCode.FORBIDDEN);
+            }
+            MembershipRules.ensureCanInvite(actorRole, role);
             for (InviteRepository.Grant grant : ordered) {
                 UUID owner = boards.workspaceIdOf(tx, grant.boardId());
                 if (!workspaceId.equals(owner)) {
@@ -203,10 +209,12 @@ public class WorkspaceCommands {
         }, Isolation.READ_COMMITTED);
     }
 
-    /** The workspace id in the URL is not compared with the invite. That matches the previous API. */
-    public InviteView inviteByToken(UUID token) {
+    /** The workspace in the URL must be the invite's; a mismatch is NOT_FOUND, same as an unknown token. */
+    public InviteView inviteByToken(UUID workspaceId, UUID token) {
         return unitOfWork.run(tx -> {
-            InviteRepository.InviteRow invite = invites.findByToken(tx, token).orElseThrow(() -> DomainException.of(ErrorCode.NOT_FOUND));
+            InviteRepository.InviteRow invite = invites.findByToken(tx, token)
+                    .filter(found -> found.workspaceId().equals(workspaceId))
+                    .orElseThrow(() -> DomainException.of(ErrorCode.NOT_FOUND));
             return new InviteView(invite, invites.grants(tx, invite.id()));
         }, Isolation.READ_COMMITTED);
     }
@@ -216,11 +224,11 @@ public class WorkspaceCommands {
      * @throws DomainException BAD_REQUEST INVITE_UNUSABLE when the invite cannot be consumed.
      * @throws DomainException IDEMPOTENCY_CONFLICT when the key was stored for a different request hash.
      */
-    public AcceptResult accept(UUID userId, UUID token, String idempotencyKey, String requestHash) {
-        return unitOfWork.run(tx -> acceptInTx(tx, userId, token, idempotencyKey, requestHash), Isolation.READ_COMMITTED);
+    public AcceptResult accept(UUID userId, UUID workspaceId, UUID token, String idempotencyKey, String requestHash) {
+        return unitOfWork.run(tx -> acceptInTx(tx, userId, workspaceId, token, idempotencyKey, requestHash), Isolation.READ_COMMITTED);
     }
 
-    private AcceptResult acceptInTx(Tx tx, UUID userId, UUID token, String idempotencyKey, String requestHash) {
+    private AcceptResult acceptInTx(Tx tx, UUID userId, UUID workspaceId, UUID token, String idempotencyKey, String requestHash) {
         if (idempotencyKey != null) {
             var prior = idempotency.find(tx, userId, idempotencyKey);
             if (prior.isPresent()) {
@@ -231,6 +239,10 @@ public class WorkspaceCommands {
             }
         }
         InviteRepository.InviteRow invite = invites.consume(tx, token).orElseThrow(() -> DomainException.reason(ErrorCode.BAD_REQUEST, "INVITE_UNUSABLE"));
+        if (!invite.workspaceId().equals(workspaceId)) {
+            // Throwing rolls back the consume above, so the quota is untouched.
+            throw DomainException.of(ErrorCode.NOT_FOUND);
+        }
         MembershipRules.ensureStillWithinQuota(invite.currentUses(), invite.maxUses(), invite.expiresAt(), invite.revokedAt(), clock.now());
         invites.insertRedemption(tx, invite.id(), userId);
         members.upsertActive(tx, invite.workspaceId(), userId, invite.workspaceRole());
@@ -271,7 +283,7 @@ public class WorkspaceCommands {
     public void deletePriority(UUID userId, UUID workspaceId, UUID priorityId) {
         unitOfWork.run(tx -> {
             members.requireRole(tx, userId, workspaceId, "OWNER", "ADMIN");
-            catalog.deletePriority(tx, priorityId);
+            catalog.deletePriority(tx, workspaceId, priorityId);
             return null;
         }, Isolation.READ_COMMITTED);
     }
@@ -286,7 +298,7 @@ public class WorkspaceCommands {
     public void deleteTag(UUID userId, UUID workspaceId, UUID tagId) {
         unitOfWork.run(tx -> {
             members.requireRole(tx, userId, workspaceId, "OWNER", "ADMIN");
-            catalog.deleteTag(tx, tagId);
+            catalog.deleteTag(tx, workspaceId, tagId);
             return null;
         }, Isolation.READ_COMMITTED);
     }

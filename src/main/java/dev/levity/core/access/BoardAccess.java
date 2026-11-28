@@ -16,6 +16,9 @@ public interface BoardAccess {
 
     void grant(Tx tx, UUID boardId, UUID userId, String boardRole);
 
+    /** Ends every board membership the user holds in that workspace. */
+    void revokeInWorkspace(Tx tx, UUID workspaceId, UUID userId, java.time.Instant now);
+
     BoardSeed seed(Tx tx, UUID workspaceId, String name, UUID userId, double position);
 
     List<HomeBoard> listForMember(Tx tx, UUID workspaceId, UUID userId);

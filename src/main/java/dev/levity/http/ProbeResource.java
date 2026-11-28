@@ -2,7 +2,6 @@ package dev.levity.http;
 
 import dev.levity.core.ErrorCode;
 import dev.levity.platform.BootChecks;
-import io.agroal.api.AgroalDataSource;
 import io.quarkus.redis.datasource.RedisDataSource;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
@@ -20,6 +19,10 @@ public class ProbeResource {
     private final BootChecks boot;
     private final DataSource dataSource;
     private final RedisDataSource redis;
+    static final long READY_CACHE_MS = 1000;
+    private volatile long checkedAt;
+    private volatile boolean lastReady;
+    private final java.util.concurrent.locks.ReentrantLock checking = new java.util.concurrent.locks.ReentrantLock();
 
     @Inject
     public ProbeResource(BootChecks boot, DataSource dataSource, RedisDataSource redis) {
@@ -44,23 +47,47 @@ public class ProbeResource {
         return Map.of("status", "UP");
     }
 
+    /**
+     * Public and outside the rate limit, so it must be cheap: one pooled connection (never two at once), and the
+     * verdict is reused for READY_CACHE_MS. A flood of probes costs at most one database check per second.
+     */
     @GET
     @Path("ready")
     public Response ready() {
         if (!boot.ready()) {
             return EdgeFilters.refused(503, ErrorCode.BUSY);
         }
+        long now = System.currentTimeMillis();
+        if (now - checkedAt < READY_CACHE_MS) {
+            return verdict(lastReady);
+        }
+        // tryLock, not synchronized: no carrier pinning around JDBC, and concurrent probes answer with the last verdict.
+        if (checking.tryLock()) {
+            try {
+                if (now - checkedAt >= READY_CACHE_MS) {
+                    lastReady = check();
+                    checkedAt = System.currentTimeMillis();
+                }
+            } finally {
+                checking.unlock();
+            }
+        }
+        return verdict(lastReady);
+    }
+
+    private boolean check() {
         try (Connection connection = dataSource.getConnection();
              Statement statement = connection.createStatement();
              ResultSet rows = statement.executeQuery("SELECT 1")) {
             rows.next();
-            if (dataSource instanceof AgroalDataSource agroal && !agroal.isHealthy(false)) {
-                return EdgeFilters.refused(503, ErrorCode.BUSY);
-            }
             redis.key().exists("levity:ready");
-            return Response.ok(Map.of("status", "UP")).build();
+            return true;
         } catch (Exception ex) {
-            return EdgeFilters.refused(503, ErrorCode.BUSY);
+            return false;
         }
+    }
+
+    private static Response verdict(boolean ready) {
+        return ready ? Response.ok(Map.of("status", "UP")).build() : EdgeFilters.refused(503, ErrorCode.BUSY);
     }
 }

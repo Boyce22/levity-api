@@ -1,5 +1,7 @@
 package dev.levity.modules.board;
 
+import dev.levity.core.DomainException;
+import dev.levity.core.ErrorCode;
 import dev.levity.core.Tx;
 import dev.levity.core.access.BoardAccess;
 import dev.levity.db.Jdbc;
@@ -114,17 +116,28 @@ public class IssueRepository {
      * Locks the touched issues in id order before rewriting positions, so two drags cannot deadlock.
      * Columns are locked by the caller first, also in id order.
      */
-    public void move(Tx tx, UUID[] issueIds, Double[] positions, UUID[] columnIds) {
-        Jdbc.query(tx, """
-                SELECT id FROM issues WHERE id = ANY (?) ORDER BY id LIMIT ? FOR UPDATE
-                """, (rows) -> rows.getObject(1, UUID.class), (Object) issueIds, issueIds.length);
+    /**
+     * Locks only issues that sit on boardId. Any id outside it (another board or workspace, or unknown) fails the
+     * whole batch with NOT_FOUND, so a writer on one board cannot pull an issue in from elsewhere.
+     * The write statement carries the same board filter, so it can never touch a row the check did not see.
+     */
+    public void move(Tx tx, UUID boardId, UUID[] issueIds, Double[] positions, UUID[] columnIds) {
+        long distinct = java.util.Arrays.stream(issueIds).distinct().count();
+        List<UUID> locked = Jdbc.query(tx, """
+                SELECT id FROM issues
+                WHERE id = ANY (?) AND column_id IN (SELECT id FROM board_columns WHERE board_id = ?)
+                ORDER BY id LIMIT ? FOR UPDATE
+                """, (rows) -> rows.getObject(1, UUID.class), (Object) issueIds, boardId, issueIds.length);
+        if (locked.size() != distinct) {
+            throw DomainException.of(ErrorCode.NOT_FOUND);
+        }
         Jdbc.update(tx, """
                 UPDATE issues AS issue
                 SET position = moved.position,
                     column_id = COALESCE(moved.column_id, issue.column_id)
                 FROM unnest(?::uuid[], ?::float8[], ?::uuid[]) AS moved(id, position, column_id)
-                WHERE issue.id = moved.id
-                """, (Object) issueIds, positions, (Object) columnIds);
+                WHERE issue.id = moved.id AND issue.column_id IN (SELECT id FROM board_columns WHERE board_id = ?)
+                """, (Object) issueIds, positions, (Object) columnIds, boardId);
     }
 
     private static IssueRow map(java.sql.ResultSet rows) throws java.sql.SQLException {

@@ -1,0 +1,97 @@
+{
+  "label": "new-windows",
+  "at": "2026-11-28T02:07:50.530Z",
+  "n": 500,
+  "routes": [
+    {
+      "route": "GET /api/boards/:id (REPEATABLE READ RO)",
+      "statementsPerRequest": 9,
+      "transactionsPerRequest": 1.01,
+      "serialLatencyMs": {
+        "n": 500,
+        "p50": 7.07,
+        "p95": 9.54,
+        "p99": 11.18,
+        "max": 13.43
+      },
+      "failed": 0,
+      "statements": [
+        "500  BEGIN",
+        "500  SELECT i.id, i.content, i.position, i.description, i.cover_url, i.assignee_id, i.priority_",
+        "500  SELECT id, board_id, title, position, wip_limit, column_type, created_by, created_at FROM ",
+        "500  SELECT member.role FROM board_members member JOIN boards b ON b.id = member.board_id AND b",
+        "500  SELECT workspace_id FROM boards WHERE id = $1 AND deleted_at IS NULL",
+        "500  SET LOCAL idle_in_transaction_session_timeout = '10s'",
+        "500  SET LOCAL lock_timeout = '3s'",
+        "500  SET LOCAL statement_timeout = '5s'",
+        "500  SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"
+      ]
+    },
+    {
+      "route": "GET /api/users/me",
+      "statementsPerRequest": 6,
+      "transactionsPerRequest": 1.02,
+      "serialLatencyMs": {
+        "n": 500,
+        "p50": 3.29,
+        "p95": 4.45,
+        "p99": 5.45,
+        "max": 6.69
+      },
+      "failed": 0,
+      "statements": [
+        "500  BEGIN",
+        "500  SELECT id, username, password, email, first_name, last_name, avatar_url, bio, account_stat",
+        "500  SET LOCAL idle_in_transaction_session_timeout = '10s'",
+        "500  SET LOCAL lock_timeout = '3s'",
+        "500  SET LOCAL statement_timeout = '5s'",
+        "500  SET TRANSACTION ISOLATION LEVEL READ COMMITTED, READ WRITE"
+      ]
+    },
+    {
+      "route": "GET /api/workspaces/:id/tags",
+      "statementsPerRequest": 7,
+      "transactionsPerRequest": 1.28,
+      "serialLatencyMs": {
+        "n": 500,
+        "p50": 4.11,
+        "p95": 5.94,
+        "p99": 8.23,
+        "max": 44.86
+      },
+      "failed": 0,
+      "statements": [
+        "500  BEGIN",
+        "500  SELECT id, workspace_id, name, color, status, created_at, updated_at FROM workspace_tags W",
+        "500  SELECT member.role FROM workspace_members member JOIN workspaces w ON w.id = member.worksp",
+        "500  SET LOCAL idle_in_transaction_session_timeout = '10s'",
+        "500  SET LOCAL lock_timeout = '3s'",
+        "500  SET LOCAL statement_timeout = '5s'",
+        "500  SET TRANSACTION ISOLATION LEVEL READ COMMITTED, READ WRITE"
+      ]
+    },
+    {
+      "route": "PATCH /api/boards/:id/issues/positions",
+      "statementsPerRequest": 8,
+      "transactionsPerRequest": 0.94,
+      "serialLatencyMs": {
+        "n": 500,
+        "p50": 5.71,
+        "p95": 7.09,
+        "p99": 7.79,
+        "max": 9.43
+      },
+      "failed": 0,
+      "statements": [
+        "500  BEGIN",
+        "500  SELECT id FROM issues WHERE id = ANY ($1) AND column_id IN (SELECT id FROM board_columns W",
+        "500  SELECT member.role FROM board_members member JOIN boards b ON b.id = member.board_id AND b",
+        "500  SET LOCAL idle_in_transaction_session_timeout = '10s'",
+        "500  SET LOCAL lock_timeout = '3s'",
+        "500  SET LOCAL statement_timeout = '5s'",
+        "500  SET TRANSACTION ISOLATION LEVEL READ COMMITTED, READ WRITE",
+        "500  UPDATE issues AS issue SET position = moved.position, column_id = COALESCE(moved.column_id"
+      ]
+    }
+  ]
+}

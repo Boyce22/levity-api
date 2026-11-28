@@ -22,6 +22,27 @@ class MembershipRulesTest {
     }
 
     @Test
+    void adminInvitesMembersOnly() {
+        MembershipRules.ensureCanInvite("ADMIN", "MEMBER");
+        for (String role : new String[] {"ADMIN", "OWNER"}) {
+            DomainException denied = assertThrows(DomainException.class, () -> MembershipRules.ensureCanInvite("ADMIN", role));
+            assertEquals("ADMIN_CANNOT_PROMOTE", denied.details().get("reason"));
+        }
+    }
+
+    @Test
+    void ownerInvitesAnyRole() {
+        MembershipRules.ensureCanInvite("OWNER", "MEMBER");
+        MembershipRules.ensureCanInvite("OWNER", "ADMIN");
+        MembershipRules.ensureCanInvite("OWNER", "OWNER");
+    }
+
+    @Test
+    void memberCannotInvite() {
+        assertThrows(DomainException.class, () -> MembershipRules.ensureCanInvite("MEMBER", "MEMBER"));
+    }
+
+    @Test
     void exhaustedInviteIsUnusable() {
         DomainException denied = assertThrows(DomainException.class,
                 () -> MembershipRules.ensureStillWithinQuota(2, 1, null, null, Instant.parse("2026-01-01T00:00:00Z")));

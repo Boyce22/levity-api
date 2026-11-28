@@ -21,6 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class AcceptInviteTest {
+    private static final UUID WORKSPACE = UUID.fromString("00000000-0000-0000-0000-0000000000aa");
+
     @Test
     void rollbackRestoresTheQuotaWhenTheGrantFails() {
         FakeTx tx = new FakeTx();
@@ -64,11 +66,27 @@ class AcceptInviteTest {
             public Optional<IssueRef> findIssue(Tx transaction, UUID issueId) {
                 return Optional.empty();
             }
+
+            public void revokeInWorkspace(Tx transaction, UUID workspaceId, UUID userId, Instant now) {
+            }
         });
         DomainException failure = assertThrows(DomainException.class,
-                () -> commands.accept(UUID.randomUUID(), UUID.randomUUID(), null, "hash"));
+                () -> commands.accept(UUID.randomUUID(), WORKSPACE, UUID.randomUUID(), null, "hash"));
         assertEquals(ErrorCode.NOT_FOUND, failure.code());
         assertEquals(0, invites.uses);
+        assertEquals(1, invites.grantsRead, "the failure must come from the grant, not from the workspace check");
+    }
+
+    @Test
+    void tokenFromAnotherWorkspaceIsNotFoundAndKeepsTheQuota() {
+        FakeTx tx = new FakeTx();
+        RecordingInvites invites = new RecordingInvites();
+        WorkspaceCommands commands = commands(tx, invites, null);
+        DomainException failure = assertThrows(DomainException.class,
+                () -> commands.accept(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), null, "hash"));
+        assertEquals(ErrorCode.NOT_FOUND, failure.code());
+        assertEquals(0, invites.uses);
+        assertEquals(0, invites.grantsRead);
     }
 
     private static WorkspaceCommands commands(FakeTx tx, RecordingInvites invites, BoardAccess boards) {
@@ -147,6 +165,7 @@ class AcceptInviteTest {
 
     static final class RecordingInvites extends InviteRepository {
         int uses;
+        int grantsRead;
 
         @Override
         public Optional<InviteRow> consume(Tx tx, UUID token) {
@@ -156,7 +175,7 @@ class AcceptInviteTest {
             }
             uses++;
             ((FakeTx) tx).onRollback(() -> uses--);
-            return Optional.of(new InviteRow(UUID.randomUUID(), UUID.randomUUID(), token, UUID.randomUUID(),
+            return Optional.of(new InviteRow(UUID.randomUUID(), WORKSPACE, token, UUID.randomUUID(),
                     1, 1, null, null, "MEMBER", Instant.parse("2026-01-01T00:00:00Z")));
         }
 
@@ -170,6 +189,7 @@ class AcceptInviteTest {
         @Override
         public List<Grant> grants(Tx tx, UUID inviteId) {
             ((FakeTx) tx).requireOpen();
+            grantsRead++;
             return List.of(new Grant(UUID.randomUUID(), "EDITOR"));
         }
     }

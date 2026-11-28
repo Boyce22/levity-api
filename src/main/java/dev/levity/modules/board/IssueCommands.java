@@ -69,6 +69,10 @@ public class IssueCommands {
             if (tagId != null) {
                 catalog.assertTag(tx, workspaceId, tagId);
             }
+            // Otherwise any user id in the system could be assigned and would get an ASSIGNMENT notice.
+            if (assigneeId != null && !boards.activeMembers(tx, boardId, new UUID[] {assigneeId}).contains(assigneeId)) {
+                throw DomainException.reason(ErrorCode.BAD_REQUEST, "ASSIGNEE");
+            }
             UUID issueId = UUID.randomUUID();
             IssueRepository.IssueRow created = issues.insert(tx, issueId, userId, content, columnId, position, description,
                     chosenPriority, tagId, assigneeId, storyPoints, estimatedHours, clock.now());
@@ -127,7 +131,7 @@ public class IssueCommands {
                 positions[index] = ordered.get(index).position();
                 columns[index] = ordered.get(index).columnId();
             }
-            issues.move(tx, ids, positions, columns);
+            issues.move(tx, boardId, ids, positions, columns);
             return null;
         }, Isolation.READ_COMMITTED);
     }

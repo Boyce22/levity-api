@@ -5,7 +5,7 @@ export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/../.."
 docker rm -f levity-load-api >/dev/null 2>&1
 docker run -d --name levity-load-api --network levity-load_default -p 127.0.0.1:3001:3001 \
-  -v "$(cygpath -w "$PWD")/target/quarkus-app:/app:ro" \
+  -v "$(cygpath -w "$PWD/${APP_DIR:-target/quarkus-app}"):/app:ro" \
   -e DB_HOST=postgres -e DB_PORT=5432 -e DB_USER=levity_load -e DB_PASSWORD=levity_load_only -e DB_NAME=levity_load \
   -e REDIS_HOST=redis -e REDIS_PORT=6379 \
   -e JWT_SECRET=load-test-jwt-secret-0123456789abcdef -e STORAGE_SECRET=load-test-storage-secret-0123456789ab \
