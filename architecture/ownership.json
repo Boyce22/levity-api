@@ -1,0 +1,47 @@
+{
+  "modules": {
+    "identity": {
+      "tables": ["users"],
+      "readModels": ["UserSearchRead"]
+    },
+    "workspace": {
+      "tables": [
+        "workspaces",
+        "workspace_members",
+        "workspace_invites",
+        "invite_redemptions",
+        "workspace_tags",
+        "workspace_priorities",
+        "invite_board_grants"
+      ],
+      "readModels": ["MemberListRead"]
+    },
+    "board": {
+      "tables": [
+        "boards",
+        "board_members",
+        "board_columns",
+        "issues",
+        "issue_events",
+        "issue_comments"
+      ],
+      "readModels": []
+    },
+    "sprint": {
+      "tables": ["sprints", "sprint_issues"],
+      "readModels": []
+    },
+    "notification": {
+      "tables": ["notifications"],
+      "readModels": []
+    },
+    "diagram": {
+      "tables": ["issue_diagrams"],
+      "readModels": []
+    },
+    "platform": {
+      "tables": ["idempotency_receipts"],
+      "readModels": []
+    }
+  }
+}

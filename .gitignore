@@ -5,3 +5,7 @@ dist
 .claude
 coverage
 *.tsbuildinfo
+target
+var
+.mvn/wrapper/maven-wrapper.jar
+.load/

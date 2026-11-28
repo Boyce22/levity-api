@@ -1,0 +1,92 @@
+openapi: 3.1.0
+info:
+  title: levity-api
+  version: 1.0.0
+paths:
+  /:
+    get: { summary: root }
+  /health:
+    get: { summary: liveness }
+  /ready:
+    get: { summary: readiness }
+  /api/auth/login:
+    post: { summary: login }
+  /api/auth/register:
+    post: { summary: register }
+  /api/users/me:
+    get: { summary: me }
+    patch: { summary: update me }
+  /api/users:
+    get: { summary: search users }
+  /api/workspaces:
+    get: { summary: list workspaces }
+    post: { summary: create workspace }
+  /api/workspaces/{id}:
+    patch: { summary: rename workspace }
+    delete: { summary: delete workspace }
+  /api/workspaces/{id}/boards:
+    get: { summary: home boards }
+    post: { summary: create board }
+  /api/workspaces/{id}/members:
+    get: { summary: members }
+  /api/workspaces/{id}/members/{memberId}/role:
+    patch: { summary: change role }
+  /api/workspaces/{id}/members/{memberId}:
+    delete: { summary: remove member }
+  /api/workspaces/{id}/invites:
+    get: { summary: list invites }
+    post: { summary: create invite }
+  /api/workspaces/{id}/invites/{token}:
+    get: { summary: invite by token }
+  /api/workspaces/{id}/invites/{token}/accept:
+    post: { summary: accept invite }
+  /api/workspaces/{id}/invites/{inviteId}:
+    delete: { summary: revoke invite }
+  /api/workspaces/{id}/tags:
+    get: { summary: tags }
+    post: { summary: create tag }
+  /api/workspaces/{id}/tags/{tagId}:
+    delete: { summary: delete tag }
+  /api/workspaces/{id}/priorities:
+    get: { summary: priorities }
+    post: { summary: create priority }
+  /api/workspaces/{id}/priorities/{priorityId}:
+    delete: { summary: delete priority }
+  /api/boards/{boardId}:
+    get: { summary: board snapshot }
+  /api/boards/{boardId}/issues:
+    post: { summary: create issue }
+  /api/boards/{boardId}/issues/positions:
+    patch: { summary: move issues }
+  /api/boards/{boardId}/issues/{issueId}:
+    delete: { summary: delete issue }
+  /api/boards/{boardId}/issues/{issueId}/history:
+    get: { summary: issue history }
+  /api/boards/{boardId}/sprints:
+    get: { summary: list sprints }
+    post: { summary: create sprint }
+  /api/boards/{boardId}/sprints/{sprintId}:
+    delete: { summary: delete sprint }
+  /api/boards/{boardId}/sprints/{sprintId}/activate:
+    post: { summary: activate sprint }
+  /api/boards/{boardId}/sprints/{sprintId}/complete:
+    post: { summary: complete sprint }
+  /api/boards/{boardId}/sprints/{sprintId}/issues:
+    post: { summary: add issue to sprint }
+  /api/notifications:
+    get: { summary: list notifications }
+  /api/notifications/{id}/read:
+    patch: { summary: mark read }
+  /api/notifications/read-all:
+    post: { summary: mark all read }
+  /api/diagrams:
+    put: { summary: save diagram }
+  /api/diagrams/{issueId}:
+    get: { summary: load diagram }
+    delete: { summary: delete diagram }
+  /api/files/attachments:
+    post: { summary: upload attachment }
+  /api/files/avatar:
+    post: { summary: upload avatar }
+  /files/content:
+    get: { summary: signed content }

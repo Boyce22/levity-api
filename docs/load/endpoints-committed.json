@@ -1,0 +1,1177 @@
+{
+  "label": "committed",
+  "at": "2026-11-28T00:40:46.320Z",
+  "clients": 32,
+  "durationS": 8,
+  "skipFirstMs": 1000,
+  "workers": 4,
+  "seed": {
+    "users": 7000,
+    "workspaces": 1000,
+    "issuesPerBoard": 30
+  },
+  "env": {
+    "cpu": "AMD Ryzen 5 5600 6-Core Processor              ",
+    "threads": 12,
+    "node": "v24.21.0"
+  },
+  "results": [
+    {
+      "route": "GET /",
+      "clients": 32,
+      "okRps": 186,
+      "totalRps": 6834,
+      "errorPct": 97.28,
+      "latencyMs": {
+        "n": 1300,
+        "p50": 6.05,
+        "p95": 15.01,
+        "p99": 20.89,
+        "max": 35.98
+      },
+      "statuses": {
+        "503 BUSY": 19405,
+        "429 RATE_LIMITED": 27135,
+        "2xx": 1300
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 2.68,
+        "postgres": 0.04,
+        "redis": 0.19
+      },
+      "apiRssMiB": 1541
+    },
+    {
+      "route": "GET /health",
+      "clients": 32,
+      "okRps": 21320,
+      "totalRps": 21320,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 149238,
+        "p50": 1.16,
+        "p95": 3.35,
+        "p99": 4.97,
+        "max": 61.24
+      },
+      "statuses": {
+        "2xx": 149238
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 2.34,
+        "postgres": 0.03,
+        "redis": 0.01
+      },
+      "apiRssMiB": 1542
+    },
+    {
+      "route": "GET /ready",
+      "clients": 32,
+      "okRps": 2,
+      "totalRps": 10,
+      "errorPct": 84.72,
+      "latencyMs": {
+        "n": 11,
+        "p50": 2019.86,
+        "p95": 4022.47,
+        "p99": 4022.47,
+        "max": 4022.47
+      },
+      "statuses": {
+        "503 BUSY": 61,
+        "2xx": 11
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 0.01,
+        "postgres": 0.02,
+        "redis": 0.01
+      },
+      "apiRssMiB": 1542
+    },
+    {
+      "route": "GET /api/users/me",
+      "clients": 32,
+      "okRps": 857,
+      "totalRps": 857,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 5999,
+        "p50": 35.43,
+        "p95": 48.89,
+        "p99": 68.33,
+        "max": 102.22
+      },
+      "statuses": {
+        "2xx": 5999
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.16,
+        "postgres": 0.69,
+        "redis": 0.12
+      },
+      "apiRssMiB": 1524
+    },
+    {
+      "route": "GET /api/workspaces",
+      "clients": 32,
+      "okRps": 891,
+      "totalRps": 891,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 6237,
+        "p50": 34.31,
+        "p95": 46.52,
+        "p99": 63.29,
+        "max": 77.42
+      },
+      "statuses": {
+        "2xx": 6237
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.04,
+        "postgres": 0.75,
+        "redis": 0.12
+      },
+      "apiRssMiB": 1526
+    },
+    {
+      "route": "GET /api/workspaces/:id/boards",
+      "clients": 32,
+      "okRps": 787,
+      "totalRps": 787,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 5508,
+        "p50": 39.29,
+        "p95": 50.75,
+        "p99": 62.07,
+        "max": 78.89
+      },
+      "statuses": {
+        "2xx": 5508
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 0.98,
+        "postgres": 0.77,
+        "redis": 0.11
+      },
+      "apiRssMiB": 1526
+    },
+    {
+      "route": "GET /api/workspaces/:id/members",
+      "clients": 32,
+      "okRps": 738,
+      "totalRps": 738,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 5165,
+        "p50": 40.09,
+        "p95": 62.67,
+        "p99": 96.36,
+        "max": 155.85
+      },
+      "statuses": {
+        "2xx": 5165
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.07,
+        "postgres": 0.79,
+        "redis": 0.11
+      },
+      "apiRssMiB": 1526
+    },
+    {
+      "route": "GET /api/workspaces/:id/tags",
+      "clients": 32,
+      "okRps": 794,
+      "totalRps": 794,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 5555,
+        "p50": 38.89,
+        "p95": 48.17,
+        "p99": 74.77,
+        "max": 102.34
+      },
+      "statuses": {
+        "2xx": 5555
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 0.99,
+        "postgres": 0.74,
+        "redis": 0.11
+      },
+      "apiRssMiB": 1527
+    },
+    {
+      "route": "GET /api/workspaces/:id/priorities",
+      "clients": 32,
+      "okRps": 774,
+      "totalRps": 774,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 5415,
+        "p50": 40.36,
+        "p95": 50.53,
+        "p99": 55.23,
+        "max": 67.15
+      },
+      "statuses": {
+        "2xx": 5415
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.04,
+        "postgres": 0.77,
+        "redis": 0.11
+      },
+      "apiRssMiB": 1528
+    },
+    {
+      "route": "GET /api/workspaces/:id/invites",
+      "clients": 32,
+      "okRps": 702,
+      "totalRps": 702,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 4917,
+        "p50": 43.27,
+        "p95": 58.63,
+        "p99": 76.29,
+        "max": 126.71
+      },
+      "statuses": {
+        "2xx": 4917
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.03,
+        "postgres": 0.73,
+        "redis": 0.09
+      },
+      "apiRssMiB": 1528
+    },
+    {
+      "route": "GET /api/workspaces/:id/invites/:token",
+      "clients": 32,
+      "okRps": 796,
+      "totalRps": 796,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 5575,
+        "p50": 39.15,
+        "p95": 49.33,
+        "p99": 58.37,
+        "max": 80.38
+      },
+      "statuses": {
+        "2xx": 5575
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1,
+        "postgres": 0.68,
+        "redis": 0.11
+      },
+      "apiRssMiB": 1528
+    },
+    {
+      "route": "GET /api/users?workspace_id&search",
+      "clients": 32,
+      "okRps": 1045,
+      "totalRps": 1045,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 7318,
+        "p50": 29.5,
+        "p95": 36.94,
+        "p99": 45.14,
+        "max": 54.87
+      },
+      "statuses": {
+        "2xx": 7318
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.4,
+        "postgres": 0.92,
+        "redis": 0.12
+      },
+      "apiRssMiB": 1529
+    },
+    {
+      "route": "GET /api/boards/:boardId",
+      "clients": 32,
+      "okRps": 799,
+      "totalRps": 799,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 5595,
+        "p50": 38.81,
+        "p95": 48.66,
+        "p99": 59.78,
+        "max": 69.87
+      },
+      "statuses": {
+        "2xx": 5595
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.32,
+        "postgres": 1.14,
+        "redis": 0.1
+      },
+      "apiRssMiB": 1529
+    },
+    {
+      "route": "GET /api/boards/:boardId/issues/:issueId/history",
+      "clients": 32,
+      "okRps": 944,
+      "totalRps": 944,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 6611,
+        "p50": 32.79,
+        "p95": 41.92,
+        "p99": 48.57,
+        "max": 60.5
+      },
+      "statuses": {
+        "2xx": 6611
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.27,
+        "postgres": 0.91,
+        "redis": 0.11
+      },
+      "apiRssMiB": 1531
+    },
+    {
+      "route": "GET /api/boards/:boardId/sprints",
+      "clients": 32,
+      "okRps": 1072,
+      "totalRps": 1072,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 7503,
+        "p50": 29.07,
+        "p95": 34.86,
+        "p99": 43.96,
+        "max": 58
+      },
+      "statuses": {
+        "2xx": 7503
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.35,
+        "postgres": 0.83,
+        "redis": 0.13
+      },
+      "apiRssMiB": 1531
+    },
+    {
+      "route": "GET /api/diagrams/:issueId",
+      "clients": 32,
+      "okRps": 954,
+      "totalRps": 954,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 6680,
+        "p50": 32.8,
+        "p95": 39.29,
+        "p99": 43.68,
+        "max": 53.38
+      },
+      "statuses": {
+        "2xx": 6680
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.14,
+        "postgres": 0.9,
+        "redis": 0.11
+      },
+      "apiRssMiB": 1531
+    },
+    {
+      "route": "GET /api/notifications",
+      "clients": 32,
+      "okRps": 1173,
+      "totalRps": 1177,
+      "errorPct": 0.35,
+      "latencyMs": {
+        "n": 8212,
+        "p50": 26.06,
+        "p95": 34.86,
+        "p99": 46.64,
+        "max": 65.69
+      },
+      "statuses": {
+        "2xx": 8212,
+        "503 BUSY": 29
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.38,
+        "postgres": 0.79,
+        "redis": 0.14
+      },
+      "apiRssMiB": 1532
+    },
+    {
+      "route": "PATCH /api/users/me",
+      "clients": 32,
+      "okRps": 921,
+      "totalRps": 921,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 6444,
+        "p50": 33.47,
+        "p95": 42.5,
+        "p99": 55.46,
+        "max": 71.38
+      },
+      "statuses": {
+        "2xx": 6444
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.51,
+        "postgres": 0.91,
+        "redis": 0.11
+      },
+      "apiRssMiB": 1533
+    },
+    {
+      "route": "PATCH /api/workspaces/:id",
+      "clients": 32,
+      "okRps": 1015,
+      "totalRps": 1015,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 7104,
+        "p50": 29.68,
+        "p95": 43.77,
+        "p99": 59.46,
+        "max": 71.39
+      },
+      "statuses": {
+        "2xx": 7104
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.45,
+        "postgres": 0.89,
+        "redis": 0.12
+      },
+      "apiRssMiB": 1535
+    },
+    {
+      "route": "PATCH /api/boards/:boardId/issues/positions",
+      "clients": 32,
+      "okRps": 792,
+      "totalRps": 792,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 5543,
+        "p50": 38.84,
+        "p95": 49.26,
+        "p99": 53.89,
+        "max": 65.77
+      },
+      "statuses": {
+        "2xx": 5543
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.5,
+        "postgres": 1.22,
+        "redis": 0.1
+      },
+      "apiRssMiB": 1547
+    },
+    {
+      "route": "PUT /api/diagrams",
+      "clients": 32,
+      "okRps": 927,
+      "totalRps": 927,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 6486,
+        "p50": 33.27,
+        "p95": 41.94,
+        "p99": 51.61,
+        "max": 89.96
+      },
+      "statuses": {
+        "2xx": 6486
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.48,
+        "postgres": 0.98,
+        "redis": 0.12
+      },
+      "apiRssMiB": 1547
+    },
+    {
+      "route": "POST /api/notifications/read-all",
+      "clients": 32,
+      "okRps": 1040,
+      "totalRps": 1040,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 7279,
+        "p50": 29.37,
+        "p95": 37.65,
+        "p99": 48.43,
+        "max": 187.6
+      },
+      "statuses": {
+        "2xx": 7279
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.23,
+        "postgres": 0.8,
+        "redis": 0.13
+      },
+      "apiRssMiB": 1548
+    },
+    {
+      "route": "POST /api/workspaces",
+      "clients": 32,
+      "okRps": 451,
+      "totalRps": 451,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 3157,
+        "p50": 69.21,
+        "p95": 84.38,
+        "p99": 96.12,
+        "max": 105.65
+      },
+      "statuses": {
+        "2xx": 3157
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.09,
+        "postgres": 1.57,
+        "redis": 0.07
+      },
+      "apiRssMiB": 1553
+    },
+    {
+      "route": "POST /api/workspaces/:id/boards",
+      "clients": 32,
+      "okRps": 653,
+      "totalRps": 653,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 4572,
+        "p50": 47.35,
+        "p95": 60.91,
+        "p99": 81.12,
+        "max": 116.27
+      },
+      "statuses": {
+        "2xx": 4572
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.28,
+        "postgres": 1.24,
+        "redis": 0.09
+      },
+      "apiRssMiB": 1553
+    },
+    {
+      "route": "POST /api/workspaces/:id/invites",
+      "clients": 32,
+      "okRps": 739,
+      "totalRps": 739,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 5170,
+        "p50": 41.86,
+        "p95": 53.92,
+        "p99": 66.09,
+        "max": 81.56
+      },
+      "statuses": {
+        "2xx": 5170
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.24,
+        "postgres": 1.17,
+        "redis": 0.1
+      },
+      "apiRssMiB": 1553
+    },
+    {
+      "route": "POST /api/workspaces/:id/invites/:token/accept",
+      "clients": 32,
+      "okRps": 565,
+      "totalRps": 565,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 3954,
+        "p50": 54.76,
+        "p95": 72.62,
+        "p99": 85.71,
+        "max": 95.45
+      },
+      "statuses": {
+        "2xx": 3954
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.05,
+        "postgres": 1.29,
+        "redis": 0.08
+      },
+      "apiRssMiB": 1556
+    },
+    {
+      "route": "PATCH /api/workspaces/:id/members/:memberId/role",
+      "clients": 32,
+      "okRps": 705,
+      "totalRps": 705,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 4934,
+        "p50": 43.44,
+        "p95": 56.6,
+        "p99": 86.65,
+        "max": 98.41
+      },
+      "statuses": {
+        "2xx": 4934
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.14,
+        "postgres": 0.97,
+        "redis": 0.1
+      },
+      "apiRssMiB": 1556
+    },
+    {
+      "route": "DELETE /api/workspaces/:id/members/:memberId",
+      "clients": 32,
+      "okRps": 846,
+      "totalRps": 846,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 3722,
+        "p50": 36.49,
+        "p95": 44.67,
+        "p99": 70.03,
+        "max": 97.86
+      },
+      "statuses": {
+        "2xx": 3722
+      },
+      "exhausted": true,
+      "cores": {
+        "api": 1.07,
+        "postgres": 0.89,
+        "redis": 0.1
+      },
+      "apiRssMiB": 1556
+    },
+    {
+      "route": "DELETE /api/workspaces/:id/invites/:inviteId",
+      "clients": 32,
+      "okRps": 974,
+      "totalRps": 974,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 5011,
+        "p50": 32.37,
+        "p95": 38.39,
+        "p99": 41.93,
+        "max": 46.48
+      },
+      "statuses": {
+        "2xx": 5011
+      },
+      "exhausted": true,
+      "cores": {
+        "api": 1.28,
+        "postgres": 0.8,
+        "redis": 0.11
+      },
+      "apiRssMiB": 1556
+    },
+    {
+      "route": "POST /api/workspaces/:id/tags",
+      "clients": 32,
+      "okRps": 808,
+      "totalRps": 808,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 5659,
+        "p50": 38.39,
+        "p95": 48.07,
+        "p99": 71.03,
+        "max": 86.38
+      },
+      "statuses": {
+        "2xx": 5659
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.35,
+        "postgres": 1.04,
+        "redis": 0.11
+      },
+      "apiRssMiB": 1557
+    },
+    {
+      "route": "DELETE /api/workspaces/:id/tags/:tagId",
+      "clients": 32,
+      "okRps": 932,
+      "totalRps": 932,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 5590,
+        "p50": 32.61,
+        "p95": 45.9,
+        "p99": 67.18,
+        "max": 86.75
+      },
+      "statuses": {
+        "2xx": 5590
+      },
+      "exhausted": true,
+      "cores": {
+        "api": 1.18,
+        "postgres": 0.85,
+        "redis": 0.12
+      },
+      "apiRssMiB": 1557
+    },
+    {
+      "route": "POST /api/workspaces/:id/priorities",
+      "clients": 32,
+      "okRps": 797,
+      "totalRps": 797,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 5579,
+        "p50": 39.07,
+        "p95": 49.55,
+        "p99": 58.68,
+        "max": 77.48
+      },
+      "statuses": {
+        "2xx": 5579
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.22,
+        "postgres": 1.14,
+        "redis": 0.11
+      },
+      "apiRssMiB": 1557
+    },
+    {
+      "route": "DELETE /api/workspaces/:id/priorities/:priorityId",
+      "clients": 32,
+      "okRps": 848,
+      "totalRps": 848,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 5615,
+        "p50": 36.35,
+        "p95": 46.24,
+        "p99": 60.75,
+        "max": 111.43
+      },
+      "statuses": {
+        "2xx": 5615
+      },
+      "exhausted": true,
+      "cores": {
+        "api": 1.05,
+        "postgres": 0.9,
+        "redis": 0.11
+      },
+      "apiRssMiB": 1557
+    },
+    {
+      "route": "POST /api/boards/:boardId/issues",
+      "clients": 32,
+      "okRps": 531,
+      "totalRps": 531,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 3716,
+        "p50": 57.99,
+        "p95": 77.06,
+        "p99": 100.96,
+        "max": 113.11
+      },
+      "statuses": {
+        "2xx": 3716
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.19,
+        "postgres": 1.12,
+        "redis": 0.08
+      },
+      "apiRssMiB": 1557
+    },
+    {
+      "route": "DELETE /api/boards/:boardId/issues/:issueId",
+      "clients": 32,
+      "okRps": 739,
+      "totalRps": 739,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 3560,
+        "p50": 42.86,
+        "p95": 49.37,
+        "p99": 53.45,
+        "max": 61.48
+      },
+      "statuses": {
+        "2xx": 3560
+      },
+      "exhausted": true,
+      "cores": {
+        "api": 1.11,
+        "postgres": 1.78,
+        "redis": 0.11
+      },
+      "apiRssMiB": 1557
+    },
+    {
+      "route": "POST /api/boards/:boardId/sprints",
+      "clients": 32,
+      "okRps": 915,
+      "totalRps": 915,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 6406,
+        "p50": 33.85,
+        "p95": 42.91,
+        "p99": 55.47,
+        "max": 74.31
+      },
+      "statuses": {
+        "2xx": 6406
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.45,
+        "postgres": 0.87,
+        "redis": 0.12
+      },
+      "apiRssMiB": 1558
+    },
+    {
+      "route": "POST /api/boards/:boardId/sprints/:sprintId/activate",
+      "clients": 32,
+      "okRps": 804,
+      "totalRps": 804,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 4406,
+        "p50": 37.28,
+        "p95": 53.15,
+        "p99": 92.66,
+        "max": 120.07
+      },
+      "statuses": {
+        "2xx": 4406
+      },
+      "exhausted": true,
+      "cores": {
+        "api": 1.22,
+        "postgres": 0.9,
+        "redis": 0.11
+      },
+      "apiRssMiB": 1558
+    },
+    {
+      "route": "POST /api/boards/:boardId/sprints/:sprintId/complete",
+      "clients": 32,
+      "okRps": 628,
+      "totalRps": 628,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 4397,
+        "p50": 49.62,
+        "p95": 63.58,
+        "p99": 91.8,
+        "max": 111.14
+      },
+      "statuses": {
+        "2xx": 4397
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.12,
+        "postgres": 1.54,
+        "redis": 0.09
+      },
+      "apiRssMiB": 1558
+    },
+    {
+      "route": "DELETE /api/boards/:boardId/sprints/:sprintId",
+      "clients": 32,
+      "okRps": 733,
+      "totalRps": 733,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 1376,
+        "p50": 42.81,
+        "p95": 50.62,
+        "p99": 68.09,
+        "max": 72.11
+      },
+      "statuses": {
+        "2xx": 1376
+      },
+      "exhausted": true,
+      "cores": {
+        "api": 1.02,
+        "postgres": 1.72,
+        "redis": 0.09
+      },
+      "apiRssMiB": 1558
+    },
+    {
+      "route": "POST /api/boards/:boardId/sprints/:sprintId/issues",
+      "clients": 32,
+      "okRps": 753,
+      "totalRps": 753,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 5269,
+        "p50": 41.04,
+        "p95": 52.3,
+        "p99": 72.74,
+        "max": 88.67
+      },
+      "statuses": {
+        "2xx": 5269
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 1.17,
+        "postgres": 1.12,
+        "redis": 0.1
+      },
+      "apiRssMiB": 1558
+    },
+    {
+      "route": "DELETE /api/diagrams/:issueId",
+      "clients": 32,
+      "okRps": 844,
+      "totalRps": 844,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 2177,
+        "p50": 36.45,
+        "p95": 49.29,
+        "p99": 57.45,
+        "max": 62.22
+      },
+      "statuses": {
+        "2xx": 2177
+      },
+      "exhausted": true,
+      "cores": {
+        "api": 1.13,
+        "postgres": 0.84,
+        "redis": 0.1
+      },
+      "apiRssMiB": 1558
+    },
+    {
+      "route": "PATCH /api/notifications/:id/read",
+      "clients": 32,
+      "okRps": 0,
+      "totalRps": 0,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "statuses": {},
+      "exhausted": true,
+      "cores": {
+        "api": 0,
+        "postgres": 0.12,
+        "redis": 0.05
+      },
+      "apiRssMiB": 1558
+    },
+    {
+      "route": "POST /api/files/attachments",
+      "clients": 32,
+      "okRps": 427,
+      "totalRps": 430,
+      "errorPct": 0.7,
+      "latencyMs": {
+        "n": 2986,
+        "p50": 63.7,
+        "p95": 138.53,
+        "p99": 367.53,
+        "max": 444.19
+      },
+      "statuses": {
+        "2xx": 2986,
+        "503 BUSY": 21
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 2.18,
+        "postgres": 0.44,
+        "redis": 0.08
+      },
+      "apiRssMiB": 1564
+    },
+    {
+      "route": "GET /files/content (signed)",
+      "clients": 32,
+      "okRps": 200,
+      "totalRps": 4469,
+      "errorPct": 95.52,
+      "latencyMs": {
+        "n": 1400,
+        "p50": 8.71,
+        "p95": 15.31,
+        "p99": 31.77,
+        "max": 60.79
+      },
+      "statuses": {
+        "429 RATE_LIMITED": 29795,
+        "2xx": 1400,
+        "503 BUSY": 89
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 2.08,
+        "postgres": 0.03,
+        "redis": 0.25
+      },
+      "apiRssMiB": 1566
+    },
+    {
+      "route": "POST /api/files/avatar",
+      "clients": 32,
+      "okRps": 543,
+      "totalRps": 543,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 3803,
+        "p50": 57.83,
+        "p95": 74.62,
+        "p99": 84.98,
+        "max": 103.31
+      },
+      "statuses": {
+        "2xx": 3803
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 2.28,
+        "postgres": 0.75,
+        "redis": 0.12
+      },
+      "apiRssMiB": 1566
+    },
+    {
+      "route": "DELETE /api/workspaces/:id",
+      "clients": 32,
+      "okRps": 945,
+      "totalRps": 945,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 2701,
+        "p50": 33.31,
+        "p95": 40.54,
+        "p99": 44.52,
+        "max": 47.25
+      },
+      "statuses": {
+        "2xx": 2701
+      },
+      "exhausted": true,
+      "cores": {
+        "api": 1.32,
+        "postgres": 0.79,
+        "redis": 0.12
+      },
+      "apiRssMiB": 1566
+    },
+    {
+      "route": "POST /api/auth/login",
+      "clients": 24,
+      "okRps": 29,
+      "totalRps": 29,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 204,
+        "p50": 780.97,
+        "p95": 931.86,
+        "p99": 996.43,
+        "max": 1022.61
+      },
+      "statuses": {
+        "2xx": 204
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 7.94,
+        "postgres": 0.09,
+        "redis": 0.01
+      },
+      "apiRssMiB": 1565
+    },
+    {
+      "route": "POST /api/auth/register",
+      "clients": 24,
+      "okRps": 27,
+      "totalRps": 27,
+      "errorPct": 0,
+      "latencyMs": {
+        "n": 192,
+        "p50": 829.02,
+        "p95": 1273.45,
+        "p99": 1448.81,
+        "max": 1453.15
+      },
+      "statuses": {
+        "2xx": 192
+      },
+      "exhausted": false,
+      "cores": {
+        "api": 7.43,
+        "postgres": 0.12,
+        "redis": 0.01
+      },
+      "apiRssMiB": 1565
+    }
+  ]
+}

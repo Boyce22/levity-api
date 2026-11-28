@@ -1,0 +1,16 @@
+package dev.levity.core;
+
+public enum ErrorCode {
+    BAD_REQUEST,
+    UNAUTHORIZED,
+    FORBIDDEN,
+    NOT_FOUND,
+    CONFLICT,
+    UNPROCESSABLE,
+    RATE_LIMITED,
+    PAYLOAD_TOO_LARGE,
+    IDEMPOTENCY_CONFLICT,
+    BUSY,
+    OVERLOADED,
+    INTERNAL
+}
