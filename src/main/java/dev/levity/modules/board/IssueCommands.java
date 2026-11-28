@@ -41,10 +41,12 @@ public class IssueCommands {
     }
 
     public BoardView load(UUID userId, UUID boardId) {
+        // Round trips: settings+BEGIN, access check (returns the workspace), columns+issues together, COMMIT.
         return unitOfWork.run(tx -> {
-            boards.requireMember(tx, userId, boardId);
-            UUID workspaceId = boards.workspaceOf(tx, boardId).orElseThrow(() -> DomainException.of(ErrorCode.NOT_FOUND));
-            return new BoardView(workspaceId, boards.columns(tx, boardId), issues.listForBoard(tx, boardId));
+            UUID workspaceId = boards.memberWorkspace(tx, userId, boardId)
+                    .orElseThrow(() -> DomainException.of(ErrorCode.FORBIDDEN));
+            IssueRepository.BoardContent content = issues.boardContent(tx, boardId);
+            return new BoardView(workspaceId, content.columns(), content.issues());
         }, Isolation.REPEATABLE_READ_RO);
     }
 

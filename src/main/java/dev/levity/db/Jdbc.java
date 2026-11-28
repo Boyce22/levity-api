@@ -64,6 +64,43 @@ public final class Jdbc {
         }
     }
 
+    public record Two<A, B>(List<A> first, List<B> second) {
+    }
+
+    /**
+     * Two SELECTs in one round trip. PgJDBC splits the text on ';' and sends Parse/Bind/Execute for both before a
+     * single Sync, so the second query does not wait for the first result to come back. Params are those of the first
+     * query followed by those of the second. Inside a REPEATABLE READ transaction both see the same snapshot.
+     */
+    public static <A, B> Two<A, B> queryTwo(Tx tx, String first, RowReader<A> firstReader,
+                                            String second, RowReader<B> secondReader, Object... params) {
+        Connection connection = connection(tx);
+        try (PreparedStatement statement = connection.prepareStatement(first.strip() + ";\n" + second.strip())) {
+            bind(statement, params);
+            if (!statement.execute()) {
+                throw new IllegalStateException("first statement of queryTwo returned no result set");
+            }
+            List<A> firstRows = readAll(statement.getResultSet(), firstReader);
+            if (!statement.getMoreResults()) {
+                throw new IllegalStateException("second statement of queryTwo returned no result set");
+            }
+            List<B> secondRows = readAll(statement.getResultSet(), secondReader);
+            return new Two<>(firstRows, secondRows);
+        } catch (SQLException ex) {
+            throw translate(ex);
+        }
+    }
+
+    private static <T> List<T> readAll(ResultSet rows, RowReader<T> reader) throws SQLException {
+        try (rows) {
+            List<T> mapped = new ArrayList<>();
+            while (rows.next()) {
+                mapped.add(reader.read(rows));
+            }
+            return mapped;
+        }
+    }
+
     public static <T> Optional<T> queryOne(Tx tx, String sql, RowReader<T> reader, Object... params) {
         List<T> mapped = query(tx, sql, reader, params);
         if (mapped.isEmpty()) {

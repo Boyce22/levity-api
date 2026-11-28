@@ -6,6 +6,54 @@
 
 > **Atualização:** os achados de capacidade nº 1, 2 e 4 e os de segurança foram corrigidos; detalhes, mudanças de deploy e a rodada pós-correção em [docs/security/FINDINGS.md](../security/FINDINGS.md). Os números abaixo são do build **antes** dessas correções.
 
+## Snapshot do board em 4 idas-e-voltas em vez de 6 (28/11)
+
+`GET /api/boards/:id` é 25% do mix da ladder. Antes, cada chamada fazia seis idas-e-voltas ao banco:
+
+1. preparação da transação, junto com o `BEGIN`;
+2. papel do usuário no board;
+3. `workspaceOf`;
+4. colunas;
+5. issues;
+6. `COMMIT`.
+
+Mudou o seguinte:
+
+- **Papel e workspace numa query.** `BoardRepository.memberWorkspace` aplica a mesma regra de acesso de `role()` e devolve o `workspace_id`. Quem não é membro continua recebendo 403.
+- **Colunas e issues num envio só.** `Jdbc.queryTwo` manda os dois SELECTs num único `execute`. O PgJDBC envia Parse/Bind/Execute dos dois antes de um único Sync, então a segunda query não espera a resposta da primeira. Dentro de `REPEATABLE READ` as duas enxergam o mesmo snapshot, como antes.
+
+O `pg_stat_statements` registra 9 → 8 statements por requisição, porque ainda conta as duas queries do envio conjunto separadamente. A comparação é o build anterior contra o novo, mesmo seed, mesmo comando, uma rodada de cada.
+
+**Latência em série** (uma requisição por vez, 1.000 amostras; [statements-snapshot-*.json](.)):
+
+| Rota | Windows antes | Windows depois | Contêiner antes | Contêiner depois |
+|---|---|---|---|---|
+| `GET /api/boards/:id`, p50 | 6,54 ms | **5,22** (−20%) | 4,37 | **4,16** (−5%) |
+| `GET /api/boards/:id`, p95 | 9,04 | **6,84** (−24%) | 6,25 | **5,57** (−11%) |
+| `GET /api/users/me`, p50 (controle) | 3,17 | 3,11 | 2,21 | 2,24 |
+| `PATCH .../positions`, p50 (controle) | 5,60 | 5,54 | 3,76 | 3,83 |
+
+As rotas de controle não mudaram, então a diferença no snapshot vem do corte e não de variação entre rodadas.
+
+**Carga sustentada, API no contêiner** ([antes](ladder-snapshot-baseline-docker.json), [depois](ladder-snapshot-new-docker.json)):
+
+| Oferecido | Antes: servido, p95, falhas | Depois: servido, p95, falhas |
+|---|---|---|
+| 1.000/s | 1.000/s, 21,6 ms, 0% (API 1,89 núcleo, PG 0,98) | 1.000/s, 21,0 ms, 0% (**API 1,50, PG 0,88**) |
+| 2.000/s | 1.999/s, 17,1 ms, 0,07% | 2.000/s, **13,3 ms**, 0,02% |
+| 2.500/s | 2.387/s, 45,8 ms, 4,5% (reprovado) | **2.476/s, 33,0 ms, 0,96% (aprovado)** |
+| 3.000/s | 2.420/s (teto) | **2.592/s** (teto, +7%) |
+
+O ganho em carga é menor do que no corte do encanamento, como esperado: atinge uma rota só e tira duas idas-e-voltas, não cinco.
+
+A variação entre rodadas é real: o mesmo build anterior tinha feito ~2.670/s de teto na medição de 27/11 e fez 2.420/s nesta. Por isso a comparação vale entre rodadas seguidas no mesmo estado da máquina, e não contra a tabela de baixo.
+
+Smoke 59/59 e segurança 18/18 no build novo. Foi conferido à parte que o snapshot devolve o `workspace_id` certo, as 4 colunas, as 30 issues e o `comment_count`, e que um não membro recebe 403.
+
+**A contagem de comentários ficou como estava.** A subquery por issue não custa ida-e-volta: roda dentro da mesma query, por índice (`idx_issue_comments_issue_created_at`). Trocá-la por agregação não muda a latência que a rede impõe. O seed não tem comentários, então o custo dela com dados reais não foi medido. Vale um teste com comentários antes de mexer.
+
+**O que ainda dá para cortar no snapshot:** as idas-e-voltas que sobraram são a preparação, a checagem de acesso, os dados e o `COMMIT`. Juntar a checagem com os dados exigiria condicionar as duas queries de dados à regra de acesso, ou executá-las antes de saber se o usuário pode vê-las. Não compensa pela complexidade.
+
 ## Encanamento de transação cortado (27/11, depois das correções de segurança)
 
 A mudança está em [JdbcUnitOfWork.java](../../src/main/java/dev/levity/db/JdbcUnitOfWork.java). O código antigo fazia isto antes da primeira query de cada transação, cada passo numa ida-e-volta própria:
@@ -37,7 +85,7 @@ O `pg_stat_statements` só registra um statement a menos, porque ainda conta cad
 
 No Windows o ganho é maior porque lá cada ida-e-volta custa ~0,6 ms (túnel do Docker Desktop). Num servidor Linux, o ganho esperado se parece mais com a linha do contêiner. Acima do teto, a API recusa com 503 OVERLOADED e mantém o p95 abaixo de 70 ms nos dois ambientes.
 
-Próximo corte possível: o snapshot do board ainda faz `role` e depois `workspaceOf`, mas a query de papel já faz JOIN com `boards` e poderia devolver o `workspace_id` (uma ida-e-volta a menos na rota mais usada). Também dá para agregar a contagem de comentários numa query só, em vez de uma subquery por issue.
+O próximo corte, no snapshot do board, está na seção acima.
 
 ## Antes de medir: três bugs que impediam o teste
 

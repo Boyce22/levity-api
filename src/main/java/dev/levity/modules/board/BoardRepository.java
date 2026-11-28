@@ -82,6 +82,22 @@ public class BoardRepository {
                 """, java.sql.Timestamp.from(now), workspaceId, userId);
     }
 
+    /**
+     * Same rule as {@link #role}, returning the board's workspace instead of the role: a read that needs both the
+     * access check and the workspace pays one round trip, not two.
+     */
+    public Optional<UUID> memberWorkspace(Tx tx, UUID userId, UUID boardId) {
+        return Jdbc.queryOne(tx, """
+                SELECT b.workspace_id
+                FROM board_members member
+                JOIN boards b ON b.id = member.board_id AND b.deleted_at IS NULL
+                JOIN workspaces w ON w.id = b.workspace_id AND w.deleted_at IS NULL
+                JOIN workspace_members wm ON wm.workspace_id = b.workspace_id AND wm.user_id = member.user_id
+                                         AND wm.membership_status = 'ACTIVE'
+                WHERE member.user_id = ? AND member.board_id = ? AND member.membership_status = 'ACTIVE'
+                """, (rows) -> rows.getObject(1, UUID.class), userId, boardId);
+    }
+
     public Optional<UUID> workspaceOf(Tx tx, UUID boardId) {
         return Jdbc.queryOne(tx, """
                 SELECT workspace_id FROM boards WHERE id = ? AND deleted_at IS NULL
@@ -137,19 +153,19 @@ public class BoardRepository {
     }
 
     /** Index idx_board_columns_board_position delivers ORDER BY position and stops at the limit. */
-    public List<ColumnRow> columns(Tx tx, UUID boardId) {
-        return Jdbc.query(tx, """
-                SELECT id, board_id, title, position, wip_limit, column_type, created_by, created_at
-                FROM board_columns
-                WHERE board_id = ?
-                ORDER BY position
-                LIMIT ?
-                """, (rows) -> new ColumnRow(
-                rows.getObject(1, UUID.class), rows.getObject(2, UUID.class), rows.getString(3), rows.getDouble(4),
-                (Integer) rows.getObject(5), rows.getString(6), rows.getObject(7, UUID.class),
-                Jdbc.instant(rows, 8)
-        ), boardId, COLUMN_LIMIT);
-    }
+    /** Params: board id, limit. IssueRepository.boardContent sends it together with the issue list. */
+    static final String COLUMNS_SQL = """
+            SELECT id, board_id, title, position, wip_limit, column_type, created_by, created_at
+            FROM board_columns
+            WHERE board_id = ?
+            ORDER BY position
+            LIMIT ?
+            """;
+
+    static final Jdbc.RowReader<ColumnRow> COLUMN_ROW = (rows) -> new ColumnRow(
+            rows.getObject(1, UUID.class), rows.getObject(2, UUID.class), rows.getString(3), rows.getDouble(4),
+            (Integer) rows.getObject(5), rows.getString(6), rows.getObject(7, UUID.class),
+            Jdbc.instant(rows, 8));
 
     /** Locks the column before the WIP count so two creates cannot both pass the limit. */
     public ColumnLock lockColumn(Tx tx, UUID columnId) {

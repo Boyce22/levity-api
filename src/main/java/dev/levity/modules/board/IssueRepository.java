@@ -77,22 +77,35 @@ public class IssueRepository {
      * Issues of one board. The comment count is a scalar subquery so it runs after LIMIT, not as a join that
      * multiplies rows before the limit. Index idx_issues_column_position supports the column filter.
      */
-    public List<IssueRow> listForBoard(Tx tx, UUID boardId) {
-        return Jdbc.query(tx, """
-                SELECT i.id, i.content, i.position, i.description, i.cover_url, i.assignee_id, i.priority_id, i.tag_id,
-                       i.progress, i.due_date, i.column_id, i.created_by, i.created_at, i.story_points, i.estimated_hours,
-                       (SELECT count(*)::int FROM issue_comments c WHERE c.issue_id = i.id) AS comment_count
-                FROM issues i
-                JOIN board_columns col ON col.id = i.column_id
-                WHERE col.board_id = ?
-                ORDER BY col.position, i.position
-                LIMIT ?
-                """, (rows) -> {
-            IssueRow issue = map(rows);
-            issue.commentCount = rows.getInt(16);
-            return issue;
-        }, boardId, BoardRepository.ISSUE_LIMIT);
+    public record BoardContent(List<BoardRepository.ColumnRow> columns, List<IssueRow> issues) {
     }
+
+    /** Columns and issues of one board in a single round trip (Jdbc.queryTwo). */
+    public BoardContent boardContent(Tx tx, UUID boardId) {
+        Jdbc.Two<BoardRepository.ColumnRow, IssueRow> both = Jdbc.queryTwo(tx,
+                BoardRepository.COLUMNS_SQL, BoardRepository.COLUMN_ROW,
+                BOARD_ISSUES_SQL, BOARD_ISSUE_ROW,
+                boardId, BoardRepository.COLUMN_LIMIT, boardId, BoardRepository.ISSUE_LIMIT);
+        return new BoardContent(both.first(), both.second());
+    }
+
+    /** Params: board id, limit. */
+    private static final String BOARD_ISSUES_SQL = """
+            SELECT i.id, i.content, i.position, i.description, i.cover_url, i.assignee_id, i.priority_id, i.tag_id,
+                   i.progress, i.due_date, i.column_id, i.created_by, i.created_at, i.story_points, i.estimated_hours,
+                   (SELECT count(*)::int FROM issue_comments c WHERE c.issue_id = i.id) AS comment_count
+            FROM issues i
+            JOIN board_columns col ON col.id = i.column_id
+            WHERE col.board_id = ?
+            ORDER BY col.position, i.position
+            LIMIT ?
+            """;
+
+    private static final Jdbc.RowReader<IssueRow> BOARD_ISSUE_ROW = (rows) -> {
+        IssueRow issue = map(rows);
+        issue.commentCount = rows.getInt(16);
+        return issue;
+    };
 
     public void delete(Tx tx, UUID issueId) {
         Jdbc.update(tx, "DELETE FROM issues WHERE id = ?", issueId);

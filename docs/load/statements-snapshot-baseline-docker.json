@@ -1,0 +1,86 @@
+{
+  "label": "snapshot-baseline-docker",
+  "at": "2026-11-28T06:42:08.582Z",
+  "n": 1000,
+  "routes": [
+    {
+      "route": "GET /api/boards/:id (REPEATABLE READ RO)",
+      "statementsPerRequest": 9,
+      "transactionsPerRequest": 1.02,
+      "serialLatencyMs": {
+        "n": 1000,
+        "p50": 4.37,
+        "p95": 6.25,
+        "p99": 7.18,
+        "max": 12.16
+      },
+      "failed": 0,
+      "statements": [
+        "1000  BEGIN",
+        "1000  SELECT i.id, i.content, i.position, i.description, i.cover_url, i.assignee_id, i.priority_",
+        "1000  SELECT id, board_id, title, position, wip_limit, column_type, created_by, created_at FROM ",
+        "1000  SELECT member.role FROM board_members member JOIN boards b ON b.id = member.board_id AND b",
+        "1000  SELECT workspace_id FROM boards WHERE id = $1 AND deleted_at IS NULL",
+        "1000  SET LOCAL idle_in_transaction_session_timeout = '10s'",
+        "1000  SET LOCAL lock_timeout = '3s'",
+        "1000  SET LOCAL statement_timeout = '5s'",
+        "1000  SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"
+      ]
+    },
+    {
+      "route": "GET /api/users/me",
+      "statementsPerRequest": 5.42,
+      "transactionsPerRequest": 0.69,
+      "serialLatencyMs": {
+        "n": 1000,
+        "p50": 2.21,
+        "p95": 3.19,
+        "p99": 4.18,
+        "max": 23.54
+      },
+      "failed": 96,
+      "statements": [
+        ""
+      ]
+    },
+    {
+      "route": "GET /api/workspaces/:id/tags",
+      "statementsPerRequest": 6.62,
+      "transactionsPerRequest": 1.09,
+      "serialLatencyMs": {
+        "n": 1000,
+        "p50": 2.38,
+        "p95": 3.07,
+        "p99": 3.32,
+        "max": 3.96
+      },
+      "failed": 55,
+      "statements": [
+        ""
+      ]
+    },
+    {
+      "route": "PATCH /api/boards/:id/issues/positions",
+      "statementsPerRequest": 8,
+      "transactionsPerRequest": 0.98,
+      "serialLatencyMs": {
+        "n": 1000,
+        "p50": 3.76,
+        "p95": 4.79,
+        "p99": 5.41,
+        "max": 15.67
+      },
+      "failed": 0,
+      "statements": [
+        "1000  BEGIN",
+        "1000  SELECT id FROM issues WHERE id = ANY ($1) AND column_id IN (SELECT id FROM board_columns W",
+        "1000  SELECT member.role FROM board_members member JOIN boards b ON b.id = member.board_id AND b",
+        "1000  SET LOCAL idle_in_transaction_session_timeout = '10s'",
+        "1000  SET LOCAL lock_timeout = '3s'",
+        "1000  SET LOCAL statement_timeout = '5s'",
+        "1000  SET TRANSACTION ISOLATION LEVEL READ COMMITTED, READ WRITE",
+        "1000  UPDATE issues AS issue SET position = moved.position, column_id = COALESCE(moved.column_id"
+      ]
+    }
+  ]
+}
